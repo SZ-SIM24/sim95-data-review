@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>LVPM training data review</title>
+<style>
+:root{--bg:#0d0f13;--card:#161a21;--card2:#1c212a;--line:#2a313d;--txt:#e8ebf0;--mut:#98a2b3;--acc:#5aa9ff;--keep:#2fbf71;--rej:#ef5b5b;--warn:#f5b942}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:20;background:rgba(13,15,19,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+h1{font-size:17px;margin:0;flex:1}
+.hrow .small{font-size:12px;color:var(--mut)}
+.tabs{display:flex;gap:6px;padding:4px 10px 8px;overflow-x:auto}
+.tab{flex:1 0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;min-width:150px}
+.tab b{display:block;font-size:14px}
+.tab span{font-size:12px;color:var(--mut)}
+.tab.on{border-color:var(--acc);background:#16263a}
+main{padding:10px 12px 60px;max-width:1500px;margin:0 auto}
+.banner{background:#3a2a0c;border:1px solid #7a5a17;color:#ffe2a3;border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px}
+.note{color:var(--mut);font-size:13px;margin:2px 0 10px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.tools input,.tools select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0 10px;font-size:13px;color:var(--mut)}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:#1d4f86;border-color:#2d6cb0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.keep{border-color:var(--keep);box-shadow:0 0 0 1px var(--keep) inset}
+.card.reject{border-color:var(--rej);box-shadow:0 0 0 1px var(--rej) inset}
+.media{position:relative;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
+.media img,.media video,.media iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;display:block}
+.media .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.6);border:2px solid #fff;pointer-events:none}
+.media .play:after{content:"";position:absolute;left:20px;top:14px;border-left:18px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}
+.media .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c9d1dc;font-size:13px;text-align:center;padding:40px 14px 10px;background:linear-gradient(135deg,#1a2230,#0c0f14)}
+.media .msg{position:absolute;left:0;right:0;bottom:0;background:rgba(120,20,20,.85);font-size:12px;padding:4px 8px}
+.tag{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.7);border-radius:6px;padding:2px 7px;font-size:12px}
+.body{padding:9px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
+.lab{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11.5px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:#cdd5e0}
+.chip.t{background:#1b3350;border-color:#2d5580;color:#cfe5ff}
+.meta{font-size:12px;color:var(--mut)}
+.acts{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+.acts button{flex:1;border-radius:8px;border:1px solid var(--line);background:var(--card2);padding:7px 4px;cursor:pointer;font-size:13.5px}
+.acts .k.on{background:var(--keep);border-color:var(--keep);color:#04150b;font-weight:600}
+.acts .r.on{background:var(--rej);border-color:var(--rej);color:#fff;font-weight:600}
+.contrast{margin-top:22px;border-top:1px dashed var(--line);padding-top:12px}
+.contrast h2{font-size:15px;margin:0 0 8px}
+#lock{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+#lock h2{margin:0 0 6px;font-size:18px}
+#lock p{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+#lock input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+#lock button{width:100%}
+#lockerr{color:var(--rej);font-size:13px;min-height:18px;margin-top:8px}
+.hidden{display:none!important}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.tab{min-width:135px}}
+</style>
+</head>
+<body>
+<div id="lock">
+  <h2>LVPM training data review</h2>
+  <p>Enter the same password you use for Mission Control.</p>
+  <form id="lockform" autocomplete="on">
+    <input type="text" name="username" autocomplete="username" value="shaun" class="hidden" tabindex="-1">
+    <input id="pw" type="password" name="password" autocomplete="current-password" placeholder="Password" autofocus>
+    <button class="btn primary" type="submit">Unlock</button>
+  </form>
+  <div id="lockerr"></div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="hrow"><h1>LVPM training data review</h1><span class="small" id="built"></span><button class="btn" id="lockbtn">Lock</button></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div id="banner"></div>
+  <div class="note" id="tabnote"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search…" autocomplete="off">
+    <select id="flabel"></select>
+    <select id="fmat"></select>
+    <select id="fsrc"></select>
+    <select id="fchoice">
+      <option value="">All choices</option>
+      <option value="keep">Kept</option>
+      <option value="reject">Rejected</option>
+      <option value="none">Not marked</option>
+    </select>
+  </div>
+  <div class="bar">
+    <span id="shown"></span>
+    <span id="choices"></span>
+    <span><button class="btn" id="export">Export choices (CSV)</button></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="bar" style="justify-content:center;margin-top:14px">
+    <button class="btn" id="prev">‹ Previous</button><span id="pageinfo"></span><button class="btn" id="next">Next ›</button>
+  </div>
+  <div id="contrast"></div>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PER = 50;
+const KEY = "sim95-data-review-choices-v1";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nice = (s) => String(s || "").replace(/_/g, " ");
+const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
+const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+let D = null, blobUrls = {};
+let choices = {};
+try { choices = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { choices = {}; }
+const saveChoices = () => { try { localStorage.setItem(KEY, JSON.stringify(choices)); } catch (e) {} };
+
+const state = { tab: "slowmo", q: "", label: "", mat: "", src: "", choice: "", page: 0 };
+
+// ---------- unlock ----------
+async function decrypt(env, password) {
+  const pk = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), { name: "PBKDF2" }, false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(env.salt), iterations: env.iterations }, pk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(env.iv), tagLength: 128 }, key, b64(env.ciphertext));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let envelopePromise = fetch("data.enc.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("data file missing"); return r.json(); });
+
+async function tryUnlock(pw, silent) {
+  $("lockerr").textContent = silent ? "" : "Unlocking…";
+  try {
+    const env = await envelopePromise;
+    D = await decrypt(env, pw);
+    try { sessionStorage.setItem("sim95-dr-pw", pw); } catch (e) {}
+    $("lock").classList.add("hidden"); $("app").classList.remove("hidden");
+    init();
+    return true;
+  } catch (e) {
+    try { sessionStorage.removeItem("sim95-dr-pw"); } catch (x) {}
+    $("lockerr").textContent = silent ? "" : "Wrong password, or the data could not be loaded.";
+    return false;
+  }
+}
+$("lockform").addEventListener("submit", (e) => { e.preventDefault(); tryUnlock($("pw").value, false); });
+$("lockbtn").addEventListener("click", () => { try { sessionStorage.removeItem("sim95-dr-pw"); } catch (e) {} location.reload(); });
+try { const saved = sessionStorage.getItem("sim95-dr-pw"); if (saved) tryUnlock(saved, true); } catch (e) {}
+
+// ---------- data helpers ----------
+const TABS = {
+  slowmo: { name: "Slow Mo Guys" },
+  ytcc: { name: "YouTube CC physics" },
+  sav: { name: "200h SA-V (physics labels)" },
+};
+function items(tab) { return tab === "slowmo" ? D.slowmo : tab === "ytcc" ? D.ytcc : D.sav; }
+function labelOf(tab, it) { return tab === "ytcc" ? it.cat : tab === "slowmo" ? it.type : it.label; }
+function matsOf(tab, it) { return tab === "ytcc" ? (it.sub ? [it.sub] : []) : (it.mat || []); }
+function srcOf(tab, it) { return tab === "ytcc" ? (it.ch || "unknown") : tab === "slowmo" ? (it.basis || "unknown") : (it.tar || "unknown"); }
+const SRC_NAME = { slowmo: "Time from", ytcc: "Channel", sav: "Source group" };
+const MAT_NAME = { slowmo: "Material", ytcc: "Sub-topic", sav: "Material" };
+const LAB_NAME = { slowmo: "Event type", ytcc: "Topic", sav: "Label" };
+const BASIS = { transcript: "transcript", chapters: "chapters", title_description: "title/description estimate" };
+
+function azureUrl(blob) { return D.blob_base + blob.split("/").map(encodeURIComponent).join("/") + "?" + D.sas; }
+
+function fillSelect(sel, title, pairs, cur) {
+  sel.innerHTML = '<option value="">' + esc(title) + ': all</option>' + pairs.map(([v, n]) => '<option value="' + esc(v) + '">' + esc(v) + " (" + n + ")</option>").join("");
+  sel.value = cur;
+  if (sel.value !== cur) sel.value = "";
+}
+function counts(arr, fn) {
+  const m = new Map();
+  for (const it of arr) { const vs = fn(it); for (const v of (Array.isArray(vs) ? vs : [vs])) { if (v == null || v === "") continue; m.set(v, (m.get(v) || 0) + 1); } }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+}
+
+function init() {
+  const c = D.counts;
+  $("built").textContent = "built " + (D.generated_at || "").substring(0, 16).replace("T", " ");
+  $("tabs").innerHTML = [
+    ["slowmo", TABS.slowmo.name, c.slowmo_events + " events · " + c.slowmo_videos + " videos"],
+    ["ytcc", TABS.ytcc.name, c.ytcc_clips + " clips · " + c.ytcc_videos + " videos"],
+    ["sav", TABS.sav.name, c.sav_physics.toLocaleString() + " of " + c.sav_total.toLocaleString() + " clips"],
+  ].map(([k, n, s]) => '<button class="tab" data-tab="' + k + '"><b>' + esc(n) + "</b><span>" + esc(s) + "</span></button>").join("");
+  $("tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (!b) return; state.tab = b.dataset.tab; state.q = ""; state.label = ""; state.mat = ""; state.src = ""; state.choice = ""; state.page = 0; $("q").value = ""; render(true); };
+  $("q").oninput = () => { state.q = $("q").value.trim().toLowerCase(); state.page = 0; render(); };
+  $("flabel").onchange = () => { state.label = $("flabel").value; state.page = 0; render(); };
+  $("fmat").onchange = () => { state.mat = $("fmat").value; state.page = 0; render(); };
+  $("fsrc").onchange = () => { state.src = $("fsrc").value; state.page = 0; render(); };
+  $("fchoice").onchange = () => { state.choice = $("fchoice").value; state.page = 0; render(); };
+  $("prev").onclick = () => { if (state.page > 0) { state.page--; render(); window.scrollTo(0, 0); } };
+  $("next").onclick = () => { state.page++; render(); window.scrollTo(0, 0); };
+  $("export").onclick = exportCsv;
+  render(true);
+}
+
+function filtered() {
+  const tab = state.tab;
+  return items(tab).filter(it => {
+    if (state.label && labelOf(tab, it) !== state.label) return false;
+    if (state.mat && !matsOf(tab, it).includes(state.mat)) return false;
+    if (state.src && srcOf(tab, it) !== state.src) return false;
+    if (state.choice) { const ch = choices[it.id] || "none"; if (ch !== state.choice) return false; }
+    if (state.q) {
+      const hay = [it.title, it.label, it.cap, it.sub, it.cat, it.ch, it.clip, it.vid, (it.obj || []).join(" "), (it.mat || []).join(" "), it.type].join(" ").toLowerCase();
+      if (!hay.includes(state.q)) return false;
+    }
+    return true;
+  });
+}
+
+function ytMedia(vid, start, end) {
+  return '<div class="media yt" data-vid="' + esc(vid) + '" data-start="' + Math.floor(start || 0) + '" data-end="' + (end != null ? Math.ceil(end) : "") + '">' +
+    '<img loading="lazy" src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="">' +
+    '<div class="play"></div><span class="tag">starts ' + fmtT(start) + "</span></div>";
+}
+function azMedia(blob, tag) {
+  return '<div class="media az" data-blob="' + esc(blob) + '"><div class="ph">' + esc(tag || "") + '</div><div class="play"></div><span class="tag">tap to load</span></div>';
+}
+function actions(it) {
+  const ch = choices[it.id];
+  return '<div class="acts"><button class="k' + (ch === "keep" ? " on" : "") + '" data-act="keep">✓ Keep</button><button class="r' + (ch === "reject" ? " on" : "") + '" data-act="reject">✕ Reject</button></div>';
+}
+function chips(list, cls) { return (list || []).map(x => '<span class="chip ' + (cls || "") + '">' + esc(nice(x)) + "</span>").join(""); }
+
+function card(tab, it, contrast) {
+  let media, body;
+  if (tab === "slowmo") {
+    media = ytMedia(it.vid, it.s, it.e);
+    body = '<div class="lab">' + esc(it.label) + "</div>" +
+      '<div class="chips"><span class="chip t">' + esc(nice(it.type)) + "</span>" + chips(it.sec) + chips(it.mat) + "</div>" +
+      '<div class="meta">' + esc(it.title) + "</div>" +
+      '<div class="meta">' + fmtT(it.s) + (it.e != null ? "–" + fmtT(it.e) : "") + (it.fps ? " · " + esc(it.fps) + " fps" : "") + " · time from " + esc(BASIS[it.basis] || it.basis || "unknown") +
+      ' · <a href="https://www.youtube.com/watch?v=' + esc(it.vid) + "&t=" + Math.floor(it.s || 0) + 's" target="_blank" rel="noopener">YouTube</a></div>';
+  } else if (tab === "ytcc") {
+    media = ytMedia(it.vid, it.s, it.e);
+    body = '<div class="lab">' + esc(it.title) + "</div>" +
+      '<div class="chips"><span class="chip t">' + esc(it.cat) + "</span>" + (it.sub ? '<span class="chip">' + esc(it.sub) + "</span>" : "") + "</div>" +
+      '<div class="meta">Channel: ' + esc(it.ch || "unknown") + (it.dur ? " · stored clip " + it.dur + " s" : "") + " · CC BY</div>" +
+      '<div class="meta">Clip starts at ' + fmtT(it.s) + " in the YouTube video · " +
+      '<a href="#" class="stored" data-blob="' + esc(it.blob) + '">play stored copy</a> · <a href="https://www.youtube.com/watch?v=' + esc(it.vid) + "&t=" + Math.floor(it.s || 0) + 's" target="_blank" rel="noopener">YouTube</a></div>';
+  } else {
+    media = azMedia(it.blob, it.cap || "");
+    body = '<div class="lab">' + esc(it.cap || "") + "</div>" +
+      '<div class="chips"><span class="chip t">' + esc(contrast ? "no physics event (label: none)" : nice(it.label)) + "</span>" + chips(it.mat) + chips(it.obj) + "</div>" +
+      '<div class="meta">' + esc(it.clip) + (it.dur ? " · " + it.dur + " s" : "") + (it.conf != null ? " · label confidence " + it.conf : "") + "</div>";
+  }
+  return '<div class="card ' + (choices[it.id] || "") + '" data-id="' + esc(it.id) + '">' + media + '<div class="body">' + body + (contrast ? "" : actions(it)) + "</div></div>";
+}
+
+function render(rebuildFilters) {
+  const tab = state.tab, all = items(tab), c = D.counts;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (rebuildFilters) {
+    fillSelect($("flabel"), LAB_NAME[tab], counts(all, it => labelOf(tab, it)).map(([v, n]) => [v, n]), state.label);
+    // show nice names for labels
+    [...$("flabel").options].forEach((o, i) => { if (i) o.textContent = nice(o.value) + o.textContent.substring(o.value.length); });
+    fillSelect($("fmat"), MAT_NAME[tab], counts(all, it => matsOf(tab, it)), state.mat);
+    fillSelect($("fsrc"), SRC_NAME[tab], counts(all, it => srcOf(tab, it)).map(([v, n]) => [v, n]), state.src);
+    [...$("fsrc").options].forEach((o, i) => { if (i && tab === "slowmo") o.textContent = (BASIS[o.value] || o.value) + o.textContent.substring(o.value.length); });
+    $("fchoice").value = state.choice;
+  }
+  if (tab === "sav") {
+    const pct = (100 * c.sav_none / c.sav_total).toFixed(1);
+    $("banner").innerHTML = '<div class="banner">Everyday footage. ' + pct + '% of the 200h had no physics event; this tab shows only the rest so you can judge if any is worth keeping.</div>';
+  } else $("banner").innerHTML = "";
+  if (tab === "slowmo") $("tabnote").textContent = c.slowmo_events + " physics events from " + c.slowmo_videos_with_events + " of " + c.slowmo_videos + " channel videos (" + c.slowmo_videos_no_event + " are intros, trailers or Q&A with no event). Tap a thumbnail to play from the event start. Labels come from titles, chapters and transcripts; most were not checked against the footage.";
+  else if (tab === "ytcc") $("tabnote").textContent = c.ytcc_clips + " Creative Commons clips stored in Azure, from " + c.ytcc_videos + " YouTube videos, grouped by physics topic. " + c.ytcc_not_uploaded + " more selected clips were not downloaded. Tap to play the YouTube video from the clip start, or use “play stored copy” to see the exact file saved in Azure.";
+  else $("tabnote").textContent = c.sav_physics.toLocaleString() + " clips whose automatic label is not “none”, out of " + c.sav_total.toLocaleString() + " clips (" + c.sav_hours + " hours). Labels were made automatically and many are wrong, so check the video. Tap a clip to load it.";
+
+  const list = filtered();
+  const pages = Math.max(1, Math.ceil(list.length / PER));
+  if (state.page >= pages) state.page = pages - 1;
+  const pageItems = list.filter((_, i) => i >= state.page * PER && i < state.page * PER + PER);
+  for (const u of Object.values(blobUrls)) URL.revokeObjectURL(u);
+  blobUrls = {};
+  $("grid").innerHTML = pageItems.map(it => card(tab, it)).join("") || '<div class="note">No clips match these filters.</div>';
+  $("shown").textContent = list.length.toLocaleString() + " of " + all.length.toLocaleString() + " shown";
+  $("pageinfo").textContent = "Page " + (state.page + 1) + " of " + pages;
+  $("prev").disabled = state.page === 0; $("next").disabled = state.page >= pages - 1;
+  updateChoiceSummary();
+
+  if (tab === "sav" && D.sav_contrast && D.sav_contrast.length) {
+    $("contrast").innerHTML = '<div class="contrast"><h2>For contrast: ' + D.sav_contrast.length + ' clips the labeler marked “none” (no physics event)</h2><div class="grid">' + D.sav_contrast.map(it => card("sav", it, true)).join("") + "</div></div>";
+  } else $("contrast").innerHTML = "";
+}
+
+function updateChoiceSummary() {
+  const tab = state.tab; let k = 0, r = 0;
+  for (const it of items(tab)) { const ch = choices[it.id]; if (ch === "keep") k++; else if (ch === "reject") r++; }
+  $("choices").textContent = "This tab: " + k + " kept · " + r + " rejected";
+}
+
+// ---------- playback ----------
+function playYt(m) {
+  const s = m.dataset.start || 0, e = m.dataset.end;
+  let src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.dataset.vid) + "?autoplay=1&start=" + s + "&rel=0&playsinline=1";
+  if (e) src += "&end=" + e;
+  m.innerHTML = '<iframe src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  m.style.cursor = "default";
+}
+async function playAz(m) {
+  if (m.querySelector("video")) return;
+  const url = azureUrl(m.dataset.blob);
+  m.innerHTML = '<div class="ph">Loading…</div>';
+  let src = url, isBlob = false;
+  try {
+    // The 200h clips are stored as a generic file type, which iPhone Safari may refuse to play.
+    // Fetching and re-tagging the file as video/mp4 fixes that.
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const buf = await r.arrayBuffer();
+    src = URL.createObjectURL(new Blob([buf], { type: "video/mp4" }));
+    blobUrls[src] = src; isBlob = true;
+  } catch (e) { src = url; }
+  const v = document.createElement("video");
+  v.controls = true; v.playsInline = true; v.muted = false; v.preload = "auto"; v.setAttribute("playsinline", "");
+  v.src = src;
+  v.addEventListener("error", () => { const d = document.createElement("div"); d.className = "msg"; d.textContent = "This clip could not be played."; m.appendChild(d); });
+  m.innerHTML = ""; m.appendChild(v); m.style.cursor = "default";
+  v.play().catch(() => {});
+}
+document.addEventListener("click", (e) => {
+  const stored = e.target.closest("a.stored");
+  if (stored) { e.preventDefault(); const m = stored.closest(".card").querySelector(".media"); m.className = "media az"; m.dataset.blob = stored.dataset.blob; playAz(m); return; }
+  const act = e.target.closest(".acts button");
+  if (act) {
+    const cardEl = act.closest(".card"), id = cardEl.dataset.id, a = act.dataset.act;
+    if (choices[id] === a) delete choices[id]; else choices[id] = a;
+    saveChoices();
+    cardEl.classList.remove("keep", "reject"); if (choices[id]) cardEl.classList.add(choices[id]);
+    cardEl.querySelector(".k").classList.toggle("on", choices[id] === "keep");
+    cardEl.querySelector(".r").classList.toggle("on", choices[id] === "reject");
+    updateChoiceSummary();
+    return;
+  }
+  const m = e.target.closest(".media");
+  if (!m) return;
+  if (m.classList.contains("yt")) { if (!m.querySelector("iframe")) playYt(m); }
+  else if (m.classList.contains("az")) playAz(m);
+});
+
+// ---------- export ----------
+function csvCell(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function exportCsv() {
+  const rows = [["dataset", "id", "choice", "label_or_topic", "description", "link_or_file"]];
+  const sets = [["Slow Mo Guys", "slowmo", D.slowmo], ["YouTube CC physics", "ytcc", D.ytcc], ["200h SA-V", "sav", D.sav]];
+  for (const [name, tab, arr] of sets) for (const it of arr) {
+    const ch = choices[it.id]; if (!ch) continue;
+    const link = tab === "sav" ? it.blob : "https://www.youtube.com/watch?v=" + it.vid + "&t=" + Math.floor(it.s || 0) + "s";
+    rows.push([name, it.id, ch, nice(labelOf(tab, it)), tab === "sav" ? it.cap : tab === "ytcc" ? it.title : it.label, link]);
+  }
+  const csv = rows.map(r => r.map(csvCell).join(",")).join("\n") + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "lvpm_data_review_choices.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  if (rows.length === 1) alert("No clips are marked yet. Tap Keep or Reject on a clip first.");
+}
+})();
+</script>
+</body>
+</html>
