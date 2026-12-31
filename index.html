@@ -158,17 +158,18 @@ const TABS = {
   slowmo: { name: "Slow Mo Guys" },
   ytcc: { name: "YouTube CC physics" },
   sav: { name: "200h SA-V (physics labels)" },
+  bullets: { name: "Bullet collisions (sample)" },
 };
-function items(tab) { return tab === "slowmo" ? D.slowmo : tab === "ytcc" ? D.ytcc : D.sav; }
-function labelOf(tab, it) { return tab === "ytcc" ? it.cat : tab === "slowmo" ? it.type : it.label; }
+function items(tab) { return tab === "slowmo" ? D.slowmo : tab === "ytcc" ? D.ytcc : tab === "bullets" ? (D.bullets || []) : D.sav; }
+function labelOf(tab, it) { return tab === "ytcc" ? it.cat : tab === "slowmo" ? it.type : tab === "bullets" ? it.enc : it.label; }
 function matsOf(tab, it) { return tab === "ytcc" ? (it.sub ? [it.sub] : []) : (it.mat || []); }
-function srcOf(tab, it) { return tab === "ytcc" ? (it.ch || "unknown") : tab === "slowmo" ? (it.basis || "unknown") : (it.tar || "unknown"); }
-const SRC_NAME = { slowmo: "Time from", ytcc: "Channel", sav: "Source group" };
-const MAT_NAME = { slowmo: "Material", ytcc: "Sub-topic", sav: "Material" };
-const LAB_NAME = { slowmo: "Event type", ytcc: "Topic", sav: "Label" };
+function srcOf(tab, it) { return tab === "ytcc" ? (it.ch || "unknown") : tab === "slowmo" ? (it.basis || "unknown") : tab === "bullets" ? (it.ta || "unknown") : (it.tar || "unknown"); }
+const SRC_NAME = { slowmo: "Time from", ytcc: "Channel", sav: "Source group", bullets: "Bullet A" };
+const MAT_NAME = { slowmo: "Material", ytcc: "Sub-topic", sav: "Material", bullets: "Material" };
+const LAB_NAME = { slowmo: "Event type", ytcc: "Topic", sav: "Label", bullets: "Encounter" };
 const BASIS = { transcript: "transcript", chapters: "chapters", title_description: "title/description estimate" };
 
-function azureUrl(blob) { return D.blob_base + blob.split("/").map(encodeURIComponent).join("/") + "?" + D.sas; }
+function azureUrl(blob, cont) { const base = cont === "bullets" ? D.bullets_blob_base : D.blob_base; const sas = cont === "bullets" ? D.bullets_sas : D.sas; return base + blob.split("/").map(encodeURIComponent).join("/") + "?" + sas; }
 
 function fillSelect(sel, title, pairs, cur) {
   sel.innerHTML = '<option value="">' + esc(title) + ': all</option>' + pairs.map(([v, n]) => '<option value="' + esc(v) + '">' + esc(v) + " (" + n + ")</option>").join("");
@@ -209,7 +210,7 @@ function filtered() {
     if (state.src && srcOf(tab, it) !== state.src) return false;
     if (state.choice) { const ch = choices[it.id] || "none"; if (ch !== state.choice) return false; }
     if (state.q) {
-      const hay = [it.title, it.label, it.cap, it.sub, it.cat, it.ch, it.clip, it.vid, (it.obj || []).join(" "), (it.mat || []).join(" "), it.type].join(" ").toLowerCase();
+      const hay = [it.title, it.label, it.cap, it.sub, it.cat, it.ch, it.clip, it.vid, it.enc, it.ta, it.tb, (it.obj || []).join(" "), (it.mat || []).join(" "), it.type].join(" ").toLowerCase();
       if (!hay.includes(state.q)) return false;
     }
     return true;
@@ -221,8 +222,9 @@ function ytMedia(vid, start, end) {
     '<img loading="lazy" src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="">' +
     '<div class="play"></div><span class="tag">starts ' + fmtT(start) + "</span></div>";
 }
-function azMedia(blob, tag) {
-  return '<div class="media az" data-blob="' + esc(blob) + '"><div class="ph">' + esc(tag || "") + '</div><div class="play"></div><span class="tag">tap to load</span></div>';
+function azMedia(blob, tag, poster, cont) {
+  const inner = poster ? '<img loading="lazy" src="' + esc(azureUrl(poster, cont)) + '" alt="">' : '<div class="ph">' + esc(tag || "") + '</div>';
+  return '<div class="media az" data-blob="' + esc(blob) + '" data-cont="' + esc(cont || "") + '">' + inner + '<div class="play"></div><span class="tag">' + (poster ? "tap to play" : "tap to load") + '</span></div>';
 }
 function actions(it) {
   const ch = choices[it.id];
@@ -246,6 +248,12 @@ function card(tab, it, contrast) {
       '<div class="meta">Channel: ' + esc(it.ch || "unknown") + (it.dur ? " · stored clip " + it.dur + " s" : "") + " · CC BY</div>" +
       '<div class="meta">Clip starts at ' + fmtT(it.s) + " in the YouTube video · " +
       '<a href="#" class="stored" data-blob="' + esc(it.blob) + '">play stored copy</a> · <a href="https://www.youtube.com/watch?v=' + esc(it.vid) + "&t=" + Math.floor(it.s || 0) + 's" target="_blank" rel="noopener">YouTube</a></div>';
+  } else if (tab === "bullets") {
+    media = azMedia(it.blob, it.cap || "", it.poster, "bullets");
+    body = '<div class="lab">' + esc(it.ta) + " vs " + esc(it.tb) + "</div>" +
+      '<div class="chips"><span class="chip t">' + esc(it.enc) + "</span>" + chips(it.mat) + '<span class="chip">' + esc(it.frg) + (it.frg === 1 ? " body" : " fragments") + "</span></div>" +
+      '<div class="meta">' + esc(it.sa) + " m/s vs " + esc(it.sb) + " m/s · angle " + esc(it.ang) + "° · offset " + esc(it.off) + " mm</div>" +
+      '<div class="meta">' + esc(it.clip) + " · " + esc(it.dur) + " s · KE " + esc(it.ke0) + " → " + esc(it.ke1) + " J (" + esc(it.keloss) + "% lost)</div>";
   } else {
     media = azMedia(it.blob, it.cap || "");
     body = '<div class="lab">' + esc(it.cap || "") + "</div>" +
@@ -273,6 +281,7 @@ function render(rebuildFilters) {
   } else $("banner").innerHTML = "";
   if (tab === "slowmo") $("tabnote").textContent = c.slowmo_events + " physics events from " + c.slowmo_videos_with_events + " of " + c.slowmo_videos + " channel videos (" + c.slowmo_videos_no_event + " are intros, trailers or Q&A with no event). Tap a thumbnail to play from the event start. Labels come from titles, chapters and transcripts; most were not checked against the footage.";
   else if (tab === "ytcc") $("tabnote").textContent = c.ytcc_clips + " Creative Commons clips stored in Azure, from " + c.ytcc_videos + " YouTube videos, grouped by physics topic. " + c.ytcc_not_uploaded + " more selected clips were not downloaded. Tap to play the YouTube video from the clip start, or use “play stored copy” to see the exact file saved in Azure.";
+  else if (tab === "bullets") $("tabnote").textContent = (c.bullets_clips || 0) + " simulated two-bullet mid-air collisions (" + (c.bullets_seconds || 0) + " s total, 960×540 at 30 fps) rendered with metallic Cook-Torrance PBR over a studio bench. Physics sanity checks: " + (c.bullets_passed || 0) + " passed, " + (c.bullets_failed || 0) + " failed (momentum, energy, interpenetration). Tap any clip to play.";
   else $("tabnote").textContent = c.sav_physics.toLocaleString() + " clips whose automatic label is not “none”, out of " + c.sav_total.toLocaleString() + " clips (" + c.sav_hours + " hours). Labels were made automatically and many are wrong, so check the video. Tap a clip to load it.";
 
   const list = filtered();
@@ -308,7 +317,7 @@ function playYt(m) {
 }
 async function playAz(m) {
   if (m.querySelector("video")) return;
-  const url = azureUrl(m.dataset.blob);
+  const url = azureUrl(m.dataset.blob, m.dataset.cont);
   m.innerHTML = '<div class="ph">Loading…</div>';
   let src = url, isBlob = false;
   try {
@@ -351,11 +360,11 @@ document.addEventListener("click", (e) => {
 function csvCell(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function exportCsv() {
   const rows = [["dataset", "id", "choice", "label_or_topic", "description", "link_or_file"]];
-  const sets = [["Slow Mo Guys", "slowmo", D.slowmo], ["YouTube CC physics", "ytcc", D.ytcc], ["200h SA-V", "sav", D.sav]];
+  const sets = [["Slow Mo Guys", "slowmo", D.slowmo], ["YouTube CC physics", "ytcc", D.ytcc], ["200h SA-V", "sav", D.sav], ["Bullet collisions (sample)", "bullets", D.bullets || []]];
   for (const [name, tab, arr] of sets) for (const it of arr) {
     const ch = choices[it.id]; if (!ch) continue;
-    const link = tab === "sav" ? it.blob : "https://www.youtube.com/watch?v=" + it.vid + "&t=" + Math.floor(it.s || 0) + "s";
-    rows.push([name, it.id, ch, nice(labelOf(tab, it)), tab === "sav" ? it.cap : tab === "ytcc" ? it.title : it.label, link]);
+    const link = (tab === "sav" || tab === "bullets") ? it.blob : "https://www.youtube.com/watch?v=" + it.vid + "&t=" + Math.floor(it.s || 0) + "s";
+    rows.push([name, it.id, ch, nice(labelOf(tab, it)), (tab === "sav" || tab === "bullets") ? it.cap : tab === "ytcc" ? it.title : it.label, link]);
   }
   const csv = rows.map(r => r.map(csvCell).join(",")).join("\n") + "\n";
   const a = document.createElement("a");
