@@ -278,6 +278,8 @@ function render(rebuildFilters) {
   if (tab === "sav") {
     const pct = (100 * c.sav_none / c.sav_total).toFixed(1);
     $("banner").innerHTML = '<div class="banner">Everyday footage. ' + pct + '% of the 200h had no physics event; this tab shows only the rest so you can judge if any is worth keeping.</div>';
+  } else if (tab === "ytcc") {
+    $("banner").innerHTML = '<div class="banner">Rejected by Shaun on Dec 31, 2026: not used for training. These are mostly talking and technique videos, not short before / impact / after clips.</div>';
   } else $("banner").innerHTML = "";
   if (tab === "slowmo") $("tabnote").textContent = c.slowmo_events + " physics events from " + c.slowmo_videos_with_events + " of " + c.slowmo_videos + " channel videos (" + c.slowmo_videos_no_event + " are intros, trailers or Q&A with no event). Tap a thumbnail to play from the event start. Labels come from titles, chapters and transcripts; most were not checked against the footage.";
   else if (tab === "ytcc") $("tabnote").textContent = c.ytcc_clips + " Creative Commons clips stored in Azure, from " + c.ytcc_videos + " YouTube videos, grouped by physics topic. " + c.ytcc_not_uploaded + " more selected clips were not downloaded. Tap to play the YouTube video from the clip start, or use “play stored copy” to see the exact file saved in Azure.";
